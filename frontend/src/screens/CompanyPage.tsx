@@ -6,7 +6,7 @@ import type { CompanyInfo } from "../api/types";
 import { RatingBadge } from "../components/CompanyBits";
 import { ErrorState } from "../components/ErrorState";
 import { logoColor, ReviewCard } from "../components/JobCard";
-import { Skeleton } from "../components/Skeleton";
+import { PageSkeleton } from "../components/Skeleton";
 import { useToast } from "../components/ToastHost";
 
 const SUGGESTED = ["Dream", "Avoid", "Applied before", "Product", "Service"];
@@ -35,7 +35,7 @@ export default function CompanyPage() {
     onError: (e) => toast.show({ text: e instanceof Error ? e.message : "Could not save tags" }),
   });
 
-  if (q.isPending) return <div className="screen"><Skeleton /></div>;
+  if (q.isPending) return <PageSkeleton variant="form" />;
   if (q.isError || !q.data) {
     return <div className="screen"><ErrorState message="Could not load this company" onRetry={() => q.refetch()} /></div>;
   }

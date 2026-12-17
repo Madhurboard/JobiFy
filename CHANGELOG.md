@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Phone layout revamp.** A slim top bar (logo, theme switch) now sits above every page. On Home, the bell and Pause
+  button are the same height and right-aligned beside the title. The bottom tab bar highlights the active tab with
+  a pill behind its icon. README screenshots are refreshed.
+
 ## [1.5.1] - 2026-12-17
 
 ### Fixed

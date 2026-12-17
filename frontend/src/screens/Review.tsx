@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Skeleton } from "../components/Skeleton";
+import { PageSkeleton } from "../components/Skeleton";
 import { useState, type ReactNode } from "react";
 import { apiGet, apiSend } from "../api/client";
 import { appliesHere, applyKind } from "../api/apply";
@@ -9,6 +9,8 @@ import type { ApplicationCard, Home, Review as ReviewData } from "../api/types";
 import { postingUrl, ReviewCard } from "../components/JobCard";
 import { AnswerStepper, type Answers, type QuestionAnswer } from "../components/AnswerStepper";
 import { InviteActions } from "../components/InviteActions";
+import { Archive, Inbox, MessageSquareText, SearchX } from "lucide-react";
+import { EmptyState } from "../components/EmptyState";
 import { Segmented } from "../components/Segmented";
 import { Sheet } from "../components/Sheet";
 import { TakeoverButton } from "../components/TakeoverButton";
@@ -287,7 +289,7 @@ export default function Review() {
   });
 
   if (review.isError) return <div className="screen"><p className="muted">{review.error instanceof Error ? review.error.message : "Failed to load"}</p></div>;
-  if (!review.data) return <div className="screen"><Skeleton block lines={4} /></div>;
+  if (!review.data) return <PageSkeleton variant="list" />;
 
   const lists: Lists = { ready: review.data.ready, needs_answer: review.data.needs_answer, skipped: review.data.skipped ?? [] };
   const all = [...lists.ready, ...lists.needs_answer, ...lists.skipped];
@@ -346,23 +348,18 @@ export default function Review() {
 
   const empty =
     lists[seg].length > 0 ? (
-      <div className="empty-filter">
-        <p className="muted">No jobs match.</p>
-        <button
-          type="button"
-          className="btn ter"
-          onClick={() => {
-            setQuery("");
-            clearAll();
-          }}
-        >
-          Clear filters
-        </button>
-      </div>
+      <EmptyState
+        icon={SearchX}
+        title="No jobs match"
+        hint="Try a different search, or clear the filters."
+        action={{ label: "Clear filters", onClick: () => { setQuery(""); clearAll(); } }}
+      />
     ) : seg === "ready" ? (
-      <p className="muted">All caught up. {nextScanLabel(home.data?.worker.portals ?? []).replace(/^./, (c) => c.toUpperCase())}</p>
+      <EmptyState icon={Inbox} title="All caught up" hint={nextScanLabel(home.data?.worker.portals ?? []).replace(/^./, (c) => c.toUpperCase()) + "."} />
+    ) : seg === "needs_answer" ? (
+      <EmptyState icon={MessageSquareText} title="Nothing needs an answer" hint="Jobs that ask a question JobiFy can't answer yet show up here." />
     ) : (
-      <p className="muted">{seg === "needs_answer" ? "Nothing needs an answer." : "No skipped jobs."}</p>
+      <EmptyState icon={Archive} title="No skipped jobs" hint="Jobs you skip are kept here in case you change your mind." />
     );
 
   return (

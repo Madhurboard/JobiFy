@@ -39,10 +39,12 @@ test("AI row: unconnected shows AI key, Load models puts the key then lists mode
     "/api/connections/ai/models?provider=gemini": { models: ["g-1", "g-2"] },
   });
   renderAt("/profile");
-  await userEvent.selectOptions(await screen.findByLabelText("AI provider", { selector: "select" }), "gemini");
+  await userEvent.click(await screen.findByRole("combobox", { name: "AI provider" }));
+  await userEvent.click(await screen.findByRole("option", { name: /gemini/i }));
   const key = screen.getByLabelText("AI key");
   await userEvent.type(key, "secret-123");
   await userEvent.click(screen.getByRole("button", { name: "Load models" }));
+  await userEvent.click(await screen.findByRole("combobox", { name: "AI model" }));
   expect(await screen.findByRole("option", { name: "g-2" })).toBeInTheDocument();
   expect(key).toHaveValue("");
   expect(calls).toContainEqual(["PUT", "/api/connections/ai", { provider: "gemini", key: "secret-123" }]);
@@ -76,7 +78,7 @@ test("AI source: on Local the online key box is hidden and the Mac's model is sh
   renderAt("/profile");
   expect(await screen.findByText("Local (this Mac) · gemma-3-4b-it-GGUF:Q4_K_M")).toBeInTheDocument();
   expect(screen.queryByLabelText("Replace key")).not.toBeInTheDocument();
-  expect(await screen.findByLabelText("Local model")).toHaveValue("hf.co/ggml-org/gemma-3-4b-it-GGUF:Q4_K_M");
+  expect(await screen.findByRole("combobox", { name: "Local model" })).toHaveTextContent("gemma-3-4b-it-GGUF:Q4_K_M");
 });
 
 test("Tailor flow: generate, preview, save, then the versions list shows the new version", async () => {

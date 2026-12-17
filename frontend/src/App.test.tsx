@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { AppRoutes, makeQueryClient, shouldRetry } from "./App";
 import { ApiError, apiGet } from "./api/client";
 import { APP_DEFAULT, HOME_FIXTURE, NEW_PROFILE, PS_DEFAULT } from "./test/fixtures";
@@ -59,12 +59,11 @@ test("an unknown path redirects to Home", async () => {
   expect(await screen.findByRole("region", { name: "Needs you" })).toBeInTheDocument();
 });
 
-test("redirects to login on 401", async () => {
-  const assign = vi.fn();
-  vi.stubGlobal("location", { ...window.location, assign });
+test("shows the login page on 401, with a Google sign-in link", async () => {
   mockFetch({ "/api/me": 401 });
   renderAt("/");
-  await waitFor(() => expect(assign).toHaveBeenCalledWith("/auth/login"));
+  expect(await screen.findByRole("heading", { name: "Sign in to JobiFy" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Continue with Google/ })).toHaveAttribute("href", "/auth/login");
   expect(screen.queryByText("Tracker")).not.toBeInTheDocument();
 });
 
@@ -86,9 +85,8 @@ test("shows an error state and Retry refetches /api/me", async () => {
 });
 
 test("a 401 in a query is not retried", async () => {
-  const assign = vi.fn();
-  vi.stubGlobal("location", { ...window.location, assign });
-  mockFetch({ "/api/me": { email: "o@example.com" }, "/api/home": 401 });
+  const calls = mockFetch({ "/api/me": { email: "o@example.com" }, "/api/home": 401 });
+  const homeCalls = () => calls.filter((c) => c[1] === "/api/home").length;
   const client = makeQueryClient();
   client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retryDelay: 0 } });
   render(
@@ -98,9 +96,9 @@ test("a 401 in a query is not retried", async () => {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(homeCalls()).toBeGreaterThanOrEqual(1));
   await new Promise((r) => setTimeout(r, 100));
-  expect(assign).toHaveBeenCalledTimes(1);
+  expect(homeCalls()).toBe(1);
 });
 
 test("shouldRetry never retries a 4xx and retries 5xx or network errors at most twice", () => {

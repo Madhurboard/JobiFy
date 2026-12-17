@@ -15,16 +15,11 @@ const home = (over: object = {}, paused = false) => ({
 });
 
 describe("Home", () => {
-  test("greets the owner by the name /api/home gives, never the email username", async () => {
+  test("the page title is plain, with no greeting or tagline", async () => {
     mockFetch({ "/api/me": { email: "jane.doe@example.com", name: "Jane Doe" }, "/api/home": { ...home(), owner_name: "Jane" } });
     renderAt("/");
-    expect(await screen.findByRole("heading", { level: 2, name: /^Good (morning|afternoon|evening), Jane$/ })).toBeInTheDocument();
-  });
-
-  test("greets without a name while owner_name is empty", async () => {
-    mockFetch({ "/api/me": { email: "jane.doe@example.com", name: "Jane Doe" }, "/api/home": { ...home(), owner_name: "" } });
-    renderAt("/");
-    expect(await screen.findByRole("heading", { level: 2, name: /^Good (morning|afternoon|evening)$/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Home" })).toBeInTheDocument();
+    expect(screen.queryByText(/career opportunity/i)).toBeNull();
   });
 
   test("an empty Needs you list says all caught up", async () => {
@@ -211,11 +206,11 @@ const renderHome = () =>
   );
 
 describe("Home header", () => {
-  test("says Running with a Pause toggle while running", async () => {
+  test("has a Pause toggle and no running indicator while running", async () => {
     mockFetch({ "/api/me": { email: "a@b.c" }, "/api/home": home() });
     renderAt("/");
     const head = await screen.findByRole("banner");
-    expect(within(head).getByText("Running")).toBeInTheDocument();
+    expect(within(head).queryByText("Running")).toBeNull();
     expect(within(head).getByRole("button", { name: "Pause" })).toBeInTheDocument();
   });
 
@@ -223,8 +218,7 @@ describe("Home header", () => {
     const calls = mockFetch({ "/api/me": { email: "a@b.c" }, "/api/home": home({}, true), "POST /api/resume": 204 });
     renderAt("/");
     const head = await screen.findByRole("banner");
-    expect(within(head).getByText("Paused")).toBeInTheDocument();
-    expect(within(head).queryByText("Running")).toBeNull();
+    expect(within(head).getByText("Automation paused")).toBeInTheDocument();
     await userEvent.click(within(head).getByRole("button", { name: "Resume" }));
     await waitFor(() => expect(calls).toContainEqual(["POST", "/api/resume"]));
   });
@@ -661,12 +655,11 @@ describe("Home dashboard", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  test("the header shows the subtitle, the scanning state and when it last synced", async () => {
+  test("the header shows when it last synced, and no status pill", async () => {
     mockFetch({ "/api/me": { email: "a@b.c" }, "/api/home": { ...full, worker: { paused: false, portals: [{ ...NAUKRI_PORTAL, scanning: true }] } } });
     renderAt("/");
     const head = await screen.findByRole("banner");
-    expect(within(head).getByText("Your next career opportunity is closer than you think.")).toBeInTheDocument();
-    expect(within(head).getByText("Scanning")).toBeInTheDocument();
+    expect(within(head).queryByText("Scanning")).toBeNull();
     expect(within(head).getByText("Last synced 5m ago")).toBeInTheDocument();
   });
 });

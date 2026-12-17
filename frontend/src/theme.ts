@@ -21,7 +21,7 @@ const systemIsDark = () => (typeof matchMedia === "function" ? matchMedia(DARK_Q
 export function applyTheme(pref: ThemePref = readTheme()): "dark" | "light" {
   const resolved = pref === "system" ? (systemIsDark() ? "dark" : "light") : pref;
   document.documentElement.setAttribute("data-theme", resolved);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#090b14" : "#f2f3f7");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#0c0a09" : "#faf8f5");
   return resolved;
 }
 

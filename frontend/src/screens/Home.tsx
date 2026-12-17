@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
-import { Bell, ChevronDown, BriefcaseBusiness, CalendarCheck, MessageSquareReply, Sparkles } from "lucide-react";
-import { Skeleton } from "../components/Skeleton";
+import { Bell, ChevronDown, BriefcaseBusiness, CalendarCheck, MessageSquareReply, Search } from "lucide-react";
+import { PageSkeleton } from "../components/Skeleton";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiGet, apiSend } from "../api/client";
@@ -20,10 +20,6 @@ import { SourceCard, loginText, portalName, statusOf, resumable } from "../compo
 import { postingUrl } from "../components/JobCard";
 import { useToast } from "../components/ToastHost";
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-};
 
 
 /** 3 s while a scan or apply is running (or watched); 15 s while jobs wait only for the gap between
@@ -282,7 +278,7 @@ export default function Home() {
       </div>
     );
   }
-  if (!data) return <div className="screen"><Skeleton block lines={4} /></div>;
+  if (!data) return <PageSkeleton variant="dashboard" />;
   const { today, worker, needs_you } = data;
   const pipeline = { ...ZERO_PIPELINE, ...data.pipeline };
   const upcoming = data.upcoming ?? [];
@@ -293,24 +289,19 @@ export default function Home() {
   const loggedOut = worker.portals.filter((p) => p.health === "needs_login");
   const needsToken = worker.portals.filter((p) => p.health === "needs_token");
   const needCount = needs_you.length + loggedOut.length + needsToken.length;
-  const name = data.owner_name?.trim() || "";
-  const status = worker.paused ? "Paused" : worker.portals.some((p) => p.scanning || p.portal in watch) ? "Scanning" : "Running";
   const m = data.metrics;
   const series = data.series;
   return (
-    <div className="screen home">
+    <div className="screen wide home">
       <header className="home-head">
         <div className="main">
-          <h2 className="t-title">{greeting()}{name ? `, ${name}` : ""}</h2>
-          <p className="t-meta sub">Your next career opportunity is closer than you think.</p>
+          <h2 className="t-title">Home</h2>
           <div className="t-meta conn">
-            <span className={`status-pill ${status.toLowerCase()}`}>
-              {status === "Scanning" ? <span className="spin-ring" aria-hidden="true" /> : <span className={`dot ${worker.paused ? "warn" : "ok pulse"}`} aria-hidden="true" />}
-              {status}
-            </span>
-            <span>{data.last_synced_at ? `Last synced ${relativeTime(data.last_synced_at)} ago` : "Not synced yet"}</span>
+            {worker.paused && <span className="paused-note">Automation paused</span>}
+            {data.last_synced_at && <span>Last synced {relativeTime(data.last_synced_at)} ago</span>}
           </div>
         </div>
+        <div className="head-actions">
         <div className="bell-wrap" ref={bellRef}>
           <button
             type="button"
@@ -357,12 +348,12 @@ export default function Home() {
         >
           {worker.paused ? "Resume" : "Pause"}
         </button>
+        </div>
       </header>
 
       <Section title="Needs you" className="span2" ref={needsRef}>
         {needs_you.length === 0 && loggedOut.length === 0 && needsToken.length === 0 ? (
           <div className="card empty">
-            <span className="tick" aria-hidden="true">✓</span>
             <div>
               <div className="t">All caught up</div>
               <div className="xs muted">Nothing needs you right now.</div>
@@ -428,7 +419,7 @@ export default function Home() {
       <Section title="Overview" className="span2">
         <div className="metrics">
           <MetricCard icon={BriefcaseBusiness} label="Total applications" value={m?.total_applied} changeText={m?.applied_7d != null ? `+${m.applied_7d} this week` : undefined} series={series?.applied} />
-          <MetricCard icon={Sparkles} label="New matches (7d)" value={m?.matches_7d} pct={pctChange(m?.matches_7d, m?.prev.matches_7d)} series={series?.matches} />
+          <MetricCard icon={Search} label="New matches (7d)" value={m?.matches_7d} pct={pctChange(m?.matches_7d, m?.prev.matches_7d)} series={series?.matches} />
           <MetricCard icon={MessageSquareReply} label="Recruiter replies (7d)" value={m?.replies_7d} pct={pctChange(m?.replies_7d, m?.prev.replies_7d)} series={series?.replies} />
           <MetricCard icon={CalendarCheck} label="Interviews" value={m?.interviews} pct={pctChange(m?.interviews_7d, m?.prev.interviews_7d)} series={series?.interviews} />
         </div>
@@ -440,7 +431,6 @@ export default function Home() {
 
       <Section title="Automation" className="span2">
         <AutomationOverview
-          status={status}
           scanned={today.scanned}
           matched={today.matched}
           applied={appliedToday}

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { ApiError, apiGet } from "./api/client";
 import { ToastHost } from "./components/ToastHost";
@@ -11,6 +11,7 @@ import Tracker from "./screens/Tracker";
 import JobDetails from "./screens/JobDetails";
 import ProfileEdit from "./screens/ProfileEdit";
 import ProfileHub from "./screens/ProfileHub";
+import Setup from "./screens/Setup";
 import Pacing from "./screens/Pacing";
 import AnswerBank from "./screens/AnswerBank";
 import ResumeVersions from "./screens/ResumeVersions";
@@ -21,16 +22,29 @@ import GreenhouseCompanies from "./screens/GreenhouseCompanies";
 import CompanyPage from "./screens/CompanyPage";
 import { TabBar } from "./components/TabBar";
 import { Sidebar } from "./components/Sidebar";
+import { TopBar } from "./components/TopBar";
 import { useMedia } from "./components/nav";
-import { Skeleton } from "./components/Skeleton";
+import { Logo } from "./components/Logo";
+import { SetupPrompt } from "./components/SetupPrompt";
+import Login from "./screens/Login";
 import { ErrorState } from "./components/ErrorState";
 
 /** Retry only network errors and 5xx, at most twice; a 4xx will not change on retry. */
 export const shouldRetry = (count: number, err: unknown) =>
   !(err instanceof ApiError && err.status < 500) && count < 2;
 
-export const makeQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true, retry: shouldRetry } } });
+export const makeQueryClient = () => {
+  const qc: QueryClient = new QueryClient({
+    // A session that expires mid-use: re-check who we are, and the app falls back to the login page.
+    queryCache: new QueryCache({
+      onError: (err, query) => {
+        if (err instanceof ApiError && err.status === 401 && query.queryKey[0] !== "me") void qc.invalidateQueries({ queryKey: ["me"] });
+      },
+    }),
+    defaultOptions: { queries: { refetchOnWindowFocus: true, retry: shouldRetry } },
+  });
+  return qc;
+};
 
 export const queryClient = makeQueryClient();
 
@@ -55,6 +69,7 @@ function TakeoverRoute() {
 export function AppRoutes() {
   const wide = useMedia("(min-width: 900px)");
   const me = useQuery({ queryKey: ["me"], queryFn: () => apiGet<{ email: string }>("/api/me"), retry: false });
+  if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
   if (me.isError) {
     return (
       <div className="splash">
@@ -62,11 +77,14 @@ export function AppRoutes() {
       </div>
     );
   }
-  if (!me.data) return <div className="splash"><Skeleton /></div>;
+  if (!me.data) return <div className="splash" role="status" aria-label="Loading"><Logo size={48} loading title="" /></div>;
   return (
     <ToastHost>
     <div className="shell">
+      <TopBar compact={!wide} />
+      <div className="shell-body">
       {wide && <Sidebar />}
+      <div className="page-sheet">
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/review" element={<Review />} />
@@ -78,6 +96,7 @@ export function AppRoutes() {
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/company/:key" element={<CompanyPage />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/setup" element={<Setup />} />
         <Route path="/profile" element={<ProfileHub />} />
         <Route path="/profile/search/new" element={<ProfileEdit />} />
         <Route path="/profile/search/:id" element={<ProfileEdit />} />
@@ -96,7 +115,10 @@ export function AppRoutes() {
         <Route path="/profiles/:id" element={<OldProfileRedirect />} />
         <Route path="*" element={<Navigate replace to="/" />} />
       </Routes>
+      </div>
+      </div>
       {!wide && <TabBar />}
+      <SetupPrompt />
       <ChatWidget />
     </div>
     </ToastHost>

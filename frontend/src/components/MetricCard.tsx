@@ -20,9 +20,10 @@ export function useCountUp(target: number | null | undefined, ms = 600): number 
       return;
     }
     const from = cur.current ?? 0;
-    const t0 = performance.now();
+    let t0: number | null = null; // the first frame's own timestamp: rAF and performance.now() need not share an origin
     let id = 0;
     const tick = (now: number) => {
+      t0 ??= now;
       const k = Math.min(1, (now - t0) / ms);
       const n = Math.round(from + (target - from) * (1 - (1 - k) ** 3));
       cur.current = n;

@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { apiSend } from "../api/client";
@@ -58,9 +59,7 @@ export function ComposeMail({ appId, onDone }: { appId: number | string; onDone:
     <form className="compose" onSubmit={(e) => { e.preventDefault(); if (!left) send.mutate({ ...d, body: shown }); }}>
       {d.to_options.length > 1 ? (
         <label className="fld"><span>To</span>
-          <select value={d.to_addr} onChange={(e) => setD({ ...d, to_addr: e.target.value })}>
-            {d.to_options.map((a) => <option key={a} value={a}>{a}</option>)}
-          </select>
+          <Select aria-label="To" value={d.to_addr} onValueChange={(v) => setD({ ...d, to_addr: v })} options={d.to_options.map((a) => ({ value: a, label: a }))} />
         </label>
       ) : <div className="xs muted">To {d.to_addr}</div>}
       <label className="fld"><span>Subject</span>

@@ -29,6 +29,19 @@ part for you and leaves the decisions to you.
 | **Recruiter mail** *(optional)* | Sends a short note with your resume to the recruiter address in a posting, plus follow-ups, through your Gmail, within daily limits. |
 | **Extras** | Resume versions, optional AI resume tailoring, a "Today" funnel per source, *Queue all*, a stuck-source warning, and a built-in help guide with an *Ask* chat. |
 
+### Screenshots
+
+The phone layout (light and dark): a slim top bar with the theme switch, and a bottom tab bar with a pill on the active tab.
+
+| Home | Review | Tracker | Analytics | Profile |
+|---|---|---|---|---|
+| ![Home](docs/screenshots/light-home-mobile.png) | ![Review](docs/screenshots/light-review-mobile.png) | ![Tracker](docs/screenshots/light-tracker-mobile.png) | ![Analytics](docs/screenshots/light-analytics-mobile.png) | ![Profile](docs/screenshots/light-profile-mobile.png) |
+| ![Home, dark](docs/screenshots/dark-home-mobile.png) | ![Review, dark](docs/screenshots/dark-review-mobile.png) | ![Tracker, dark](docs/screenshots/dark-tracker-mobile.png) | ![Analytics, dark](docs/screenshots/dark-analytics-mobile.png) | ![Profile, dark](docs/screenshots/dark-profile-mobile.png) |
+
+On a wide screen the app uses a top bar and a collapsible sidebar:
+
+![Home on desktop](docs/screenshots/light-home-desktop.png)
+
 ### How it works
 
 ```

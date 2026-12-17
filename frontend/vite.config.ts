@@ -18,8 +18,8 @@ export default defineConfig({
         short_name: "Jobs",
         display: "standalone",
         start_url: "/",
-        theme_color: "#090b14",
-        background_color: "#090b14",
+        theme_color: "#0c0a09",
+        background_color: "#0c0a09",
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
@@ -31,8 +31,8 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:8000",
-      "/auth": "http://127.0.0.1:8000",
+      "/api": process.env.API_TARGET ?? "http://127.0.0.1:8000",
+      "/auth": process.env.API_TARGET ?? "http://127.0.0.1:8000",
     },
   },
   test: {

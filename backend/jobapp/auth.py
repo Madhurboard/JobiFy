@@ -32,6 +32,8 @@ api_router = APIRouter()
 
 
 def configure_oauth(settings: Settings) -> None:
+    if settings.auth_disabled:
+        return
     oauth.google.client_id = settings.google_client_id
     oauth.google.client_secret = get_secret("google_client_secret")
     oauth.gmail.client_id = settings.google_client_id
@@ -39,6 +41,9 @@ def configure_oauth(settings: Settings) -> None:
 
 
 def require_owner(request: Request) -> str:
+    settings: Settings = request.app.state.settings
+    if settings.auth_disabled:
+        return settings.owner_email
     email = request.session.get("user")
     if not email:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -78,6 +83,7 @@ async def callback(request: Request):
     if not info.get("email_verified") or email.lower() != settings.owner_email.strip().lower():
         return PlainTextResponse("Not allowed", status_code=403)
     request.session["user"] = email
+    request.session["picture"] = str(info.get("picture") or "")
     return RedirectResponse("/", status_code=302)
 
 
@@ -123,9 +129,9 @@ async def logout(request: Request) -> Response:
 
 
 @api_router.get("/api/me")
-def me(email: str = Depends(require_owner), session: Session = Depends(get_session)) -> dict[str, str]:
+def me(request: Request, email: str = Depends(require_owner), session: Session = Depends(get_session)) -> dict[str, str]:
     """The owner's display name comes from the answer bank (First name + Last name), never the email."""
     rows = dict(session.execute(
         select(AnswerEntry.label, AnswerEntry.answer).where(AnswerEntry.label.in_(("First name", "Last name")))).all())
     name = " ".join(part for part in (rows.get("First name", "").strip(), rows.get("Last name", "").strip()) if part)
-    return {"email": email, "name": name}
+    return {"email": email, "name": name, "picture": str(request.session.get("picture") or "")}

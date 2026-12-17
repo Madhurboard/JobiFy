@@ -1,3 +1,10 @@
+import { ChevronRight, Plus } from "lucide-react";
+import { Avatar } from "../components/Avatar";
+import { SourceLogo } from "../components/SourceLogo";
+import { Fold } from "../components/ui/Collapsible";
+import { Select } from "../components/ui/Select";
+import { Switch } from "../components/ui/Switch";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { Skeleton } from "../components/Skeleton";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -30,29 +37,16 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { d
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Failed to load");
 
-function HubCard({ title, id: anchor, children }: { title: string; id?: string; children: ReactNode }) {
+function HubCard({ title, description, id: anchor, children }: { title: string; description?: string; id?: string; children: ReactNode }) {
   const id = useId();
   return (
     <section className="card hub" id={anchor} aria-labelledby={id}>
-      <h3 id={id} className="card-title">{title}</h3>
-      {children}
+      <div className="hub-h">
+        <h3 id={id} className="card-title">{title}</h3>
+        {description && <p className="xs muted">{description}</p>}
+      </div>
+      <div className="hub-body">{children}</div>
     </section>
-  );
-}
-
-/** A setting row whose editor stays folded away until tapped, so a card reads as short rows. */
-function Fold({ title, meta, open, children }: { title: string; meta: ReactNode; open?: boolean; children: ReactNode }) {
-  return (
-    <details className="fold" open={open}>
-      <summary className="set">
-        <div className="main">
-          <div className="t">{title}</div>
-          <div className="xs muted">{meta}</div>
-        </div>
-        <span className="fold-act" aria-hidden="true">Change</span>
-      </summary>
-      <div className="fold-body">{children}</div>
-    </details>
   );
 }
 
@@ -62,17 +56,17 @@ function SearchProfiles() {
     <>
       {isError && <p className="xs muted">{errorText(error)}</p>}
       {!data && !isError && <Skeleton lines={2} />}
-      {data?.length === 0 && <p className="xs muted">No profiles yet.</p>}
+      {data?.length === 0 && <p className="xs muted">No search profile yet. Create one and JobiFy starts finding jobs for it.</p>}
       {data?.map((p) => (
         <Link key={p.id} to={`/profile/search/${p.id}`} className="row set">
           <div className="main">
             <div className="t">{p.name}</div>
             <div className="xs muted">{summary(p)}</div>
           </div>
-          <span className="chev" aria-hidden="true">›</span>
+          <ChevronRight className="chev" size={16} aria-hidden="true" />
         </Link>
       ))}
-      <Link to="/profile/search/new" className="row set add-row">+ New search profile</Link>
+      <Link to="/profile/search/new" className="row set add-row"><Plus size={14} aria-hidden="true" /> New search profile</Link>
     </>
   );
 }
@@ -109,7 +103,7 @@ function JobSites({ home, conns }: { home: Home | undefined; conns: Connections 
     onError: (e) => show({ text: e instanceof Error ? e.message : "Request failed" }),
   });
   return (
-    <HubCard title="Job sites">
+    <HubCard title="Job sites" description="Where JobiFy looks for jobs and applies, with each site's daily limit.">
       {!home && <p className="xs muted">…</p>}
       {portals.map((p, i) => {
         const healthy = p.health === "ok";
@@ -118,12 +112,13 @@ function JobSites({ home, conns }: { home: Home | undefined; conns: Connections 
         return (
           <div key={p.portal}>
             <Link to="/profile/pacing" className="row set">
-              <span className={`dot ${healthy ? "c-ok" : "c-bad"}`} aria-hidden="true">●</span>
+              <SourceLogo portal={p.portal} name={SOURCE_LABELS[p.portal] ?? chipLabel(p.portal)} />
               <div className="main">
                 <div className="t">{SOURCE_LABELS[p.portal] ?? chipLabel(p.portal)}</div>
                 <div className="xs muted">{healthy ? "" : `${portalStatus(p)} · `}{hours}{p.applied_today}/{p.daily_apply_cap} today</div>
               </div>
-              <span className="chev" aria-hidden="true">›</span>
+              <span className={`sbadge ${healthy ? "ok" : "bad"}`}>{healthy ? "Connected" : "Needs attention"}</span>
+              <ChevronRight className="chev" size={16} aria-hidden="true" />
             </Link>
             {SIGN_IN_PORTALS.includes(p.portal) && !healthy && (
               <div className="btns">
@@ -295,10 +290,8 @@ function AiSection({ ai }: { ai: AiConnection }) {
       {local.use && models.isError && <p className="xs">The local AI (Ollama) isn't running on this Mac.</p>}
       {local.use && models.data && models.data.models.length > 0 && (
         <div className="btns">
-          <select aria-label="Local model" value={local.model ?? ""} onChange={(e) => e.target.value && save.mutate({ use: true, model: e.target.value })}>
-            {!local.model && <option value="">Choose a model</option>}
-            {models.data.models.map((m) => <option key={m} value={m}>{m.replace(/^hf\.co\/[^/]+\//, "")}</option>)}
-          </select>
+          <Select aria-label="Local model" placeholder="Choose a model" value={local.model ?? ""} onValueChange={(v) => v && save.mutate({ use: true, model: v })}
+            options={models.data.models.map((m) => ({ value: m, label: m.replace(/^hf\.co\/[^/]+\//, "") }))} />
         </div>
       )}
       {!local.use && <AiRow ai={ai} />}
@@ -359,9 +352,7 @@ function AiRow({ ai }: { ai: AiConnection }) {
           if (key.trim() || ai.connected) connect.mutate();
         }}
       >
-        <select aria-label="AI provider" value={provider} onChange={(e) => setProvider(e.target.value as AiProvider)}>
-          {AI_PROVIDERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-        </select>
+        <Select aria-label="AI provider" value={provider} onValueChange={(v) => setProvider(v as AiProvider)} options={AI_PROVIDERS.map((p) => ({ value: p.value, label: p.label }))} />
         <input
           type="password"
           autoComplete="off"
@@ -375,17 +366,16 @@ function AiRow({ ai }: { ai: AiConnection }) {
       </form>
       {models.length > 0 && (
         <div className="btns">
-          <select
+          <Select
             aria-label="AI model"
+            placeholder="Choose a model"
             value={model}
-            onChange={(e) => {
-              setModel(e.target.value);
-              if (e.target.value) pick.mutate(e.target.value);
+            onValueChange={(v) => {
+              setModel(v);
+              if (v) pick.mutate(v);
             }}
-          >
-            <option value="">Choose a model</option>
-            {models.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
+            options={models.map((m) => ({ value: m, label: m }))}
+          />
         </div>
       )}
       {ai.connected && (
@@ -432,14 +422,7 @@ function MailSettings() {
           <div className="t">Recruiter emails</div>
           <div className="xs muted">Email the recruiter after you apply</div>
         </div>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label="Recruiter emails"
-          checked={a?.mail_enabled ?? false}
-          disabled={!a || save.isPending}
-          onChange={(e) => save.mutate({ mail_enabled: e.target.checked })}
-        />
+        <Switch aria-label="Recruiter emails" checked={a?.mail_enabled ?? false} disabled={!a || save.isPending} onCheckedChange={(v) => save.mutate({ mail_enabled: v })} />
       </div>
       <Fold title="Follow-up" meta={`After ${days} ${days === 1 ? "day" : "days"} with no reply`}>
       <div className="set">
@@ -472,7 +455,7 @@ function MailSettings() {
 
 function EmailAndAi({ conns }: { conns: UseQueryResult<Connections> }) {
   return (
-    <HubCard title="Email & AI" id="connections">
+    <HubCard title="Email & AI" id="connections" description="Gmail for recruiter emails and replies, and the AI used for drafts.">
       {conns.isError && (
         <>
           <div className="set">
@@ -490,10 +473,10 @@ function EmailAndAi({ conns }: { conns: UseQueryResult<Connections> }) {
             <div className="main">
               <div className="t">Gmail</div>
               <div className="xs muted">
-                {conns.data.gmail.connected ? "Connected · sends your recruiter emails, reads replies" : "Sends recruiter emails and reads replies and verification codes"}
+                {conns.data.gmail.connected ? "Sends your recruiter emails, reads replies" : "Sends recruiter emails and reads replies and verification codes"}
               </div>
             </div>
-            {conns.data.gmail.connected && <span className="dot c-ok" aria-hidden="true">●</span>}
+            {conns.data.gmail.connected && <span className="sbadge ok">Connected</span>}
           </div>
           {!conns.data.gmail.connected && <ConnectGmail />}
           {conns.data.gmail.connected && !conns.data.gmail.can_send && (
@@ -520,7 +503,7 @@ function SettingsLink({ to, title, meta, hash }: { to: string; title: string; me
         <div className="t">{title}</div>
         <div className="xs muted">{meta}</div>
       </div>
-      <span className="chev" aria-hidden="true">›</span>
+      <ChevronRight className="chev" size={16} aria-hidden="true" />
     </>
   );
   return hash ? <a href={to} className="row set">{body}</a> : <Link to={to} className="row set">{body}</Link>;
@@ -569,10 +552,24 @@ function OwnerName() {
   );
 }
 
+function AccountCard() {
+  const me = useQuery({ queryKey: ["me"], queryFn: () => apiGet<{ email: string; name?: string; picture?: string }>("/api/me") });
+  return (
+    <div className="card profile-acct">
+      <Avatar picture={me.data?.picture} name={me.data?.name || me.data?.email || ""} size={44} />
+      <div className="main">
+        <div className="t">{me.data?.name || "Your account"}</div>
+        <div className="xs muted">{me.data?.email ?? "…"}</div>
+      </div>
+      <button type="button" className="btn sec" onClick={() => { sessionStorage.removeItem("setup-prompt-dismissed"); void fetch("/auth/logout", { method: "POST" }).finally(() => window.location.assign("/")); }}>Sign out</button>
+    </div>
+  );
+}
+
 function AppCard() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => apiGet<{ email: string }>("/api/me") });
   return (
-    <HubCard title="App">
+    <HubCard title="App" description="Your name, appearance, notifications and help.">
       <OwnerName />
       <div className="set">
         <div className="main">
@@ -592,16 +589,23 @@ export default function ProfileHub() {
   const home = useQuery({ queryKey: ["home"], queryFn: () => apiGet<Home>("/api/home") });
   const conns = useQuery({ queryKey: ["connections"], queryFn: () => apiGet<Connections>("/api/connections") });
   return (
-    <div className="screen">
-      <h2>Profile</h2>
-      <HubCard title="Job search">
-        <SearchProfiles />
-        <Resume />
-        <SettingsLink to="/profile/answers" title="Answer bank" meta="Saved answers for application questions" />
-      </HubCard>
-      <JobSites home={home.data} conns={conns.data} />
-      <EmailAndAi conns={conns} />
-      <AppCard />
+    <div className="screen wide">
+      <PageHeader title="Profile" description="Your search, the sites JobiFy works on, email and AI, and app settings." actions={<Link to="/setup" className="btn sec">Setup guide</Link>} />
+      <AccountCard />
+      <div className="hub-grid">
+        <div className="hub-col">
+          <HubCard title="Job search" description="What to look for, and the details used to apply.">
+            <SearchProfiles />
+            <Resume />
+            <SettingsLink to="/profile/answers" title="Answer bank" meta="Saved answers for application questions" />
+          </HubCard>
+          <JobSites home={home.data} conns={conns.data} />
+        </div>
+        <div className="hub-col">
+          <EmailAndAi conns={conns} />
+          <AppCard />
+        </div>
+      </div>
     </div>
   );
 }

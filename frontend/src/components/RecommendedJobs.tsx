@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiGet, apiSend } from "../api/client";
 import { appliesHere, applyKind } from "../api/apply";
@@ -31,7 +31,7 @@ export function RecommendedJobs() {
   if (q.isError && !q.data) return <ErrorState title="Couldn't load matches" message={q.error instanceof Error ? q.error.message : undefined} onRetry={() => q.refetch()} />;
   if (!q.data) return <Skeleton block lines={3} />;
   const top = [...q.data.ready].sort((a, b) => b.score - a.score).slice(0, 3);
-  if (top.length === 0) return <EmptyState icon={Sparkles} title="No matches to review" hint="New matches will be listed here, best first." action={{ label: "Open Review", to: "/review" }} />;
+  if (top.length === 0) return <EmptyState icon={Inbox} title="No matches to review" hint="New matches will be listed here, best first." action={{ label: "Open Review", to: "/review" }} />;
   return (
     <div className="rec">
       {top.map((c) => {

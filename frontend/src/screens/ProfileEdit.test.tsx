@@ -116,7 +116,7 @@ describe("ProfileEdit", () => {
     await userEvent.click(screen.getByText("Cancel"));
     await userEvent.click(screen.getByText("Delete"));
     await userEvent.click(screen.getByText("Delete"));
-    expect(await screen.findByText("No profiles yet.")).toBeInTheDocument();
+    expect(await screen.findByText("No search profile yet. Create one and JobiFy starts finding jobs for it.")).toBeInTheDocument();
     expect(calls).toContainEqual(["DELETE", "/api/profiles/3"]);
   });
 });

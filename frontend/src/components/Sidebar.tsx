@@ -1,70 +1,102 @@
-import { PanelLeftClose, PanelLeftOpen, Sparkles } from "lucide-react";
-import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useState, useSyncExternalStore } from "react";
+import { apiGet } from "../api/client";
+import { NavLink } from "react-router-dom";
+import { Avatar } from "./Avatar";
 import { Marquee } from "./Marquee";
-import { NAV, navIndex, useNavHome } from "./nav";
+import { NAV, useNavHome } from "./nav";
 
-export const SIDEBAR_KEY = "sidebar-collapsed";
+const byPath = (to: string) => NAV.find((n) => n.to === to)!;
+/** The rail's sections, DataNexus style: an eyebrow heading per group (a short rule when the rail is collapsed). */
+const GROUPS = [
+  { title: "Workspace", items: [byPath("/"), byPath("/review"), byPath("/tracker")] },
+  { title: "Insights", items: [byPath("/analytics")] },
+];
 
-/** Wide-screen navigation (900px and wider): the same 5 items, badges, a collapse toggle (remembered) and the owner block. */
-export function Sidebar() {
-  const home = useNavHome();
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(SIDEBAR_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+export const SIDEBAR_KEY = "sidebar-pinned";
+
+const pinListeners = new Set<() => void>();
+const readPinned = () => {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+/** Whether the wide-screen sidebar is pinned open (remembered). Unpinned, it is a 64px rail that opens on hover or focus. */
+export function usePinned(): [boolean, () => void] {
+  const pinned = useSyncExternalStore(
+    (cb) => {
+      pinListeners.add(cb);
+      return () => pinListeners.delete(cb);
+    },
+    readPinned,
+    () => false,
+  );
   const toggle = () => {
-    setCollapsed(!collapsed);
     try {
-      localStorage.setItem(SIDEBAR_KEY, collapsed ? "0" : "1");
+      localStorage.setItem(SIDEBAR_KEY, pinned ? "0" : "1");
     } catch {
       /* not remembered in private mode */
     }
+    pinListeners.forEach((l) => l());
   };
-  const idx = navIndex(useLocation().pathname);
+  return [pinned, toggle];
+}
+
+/**
+ * Wide-screen navigation (900px and wider), DataNexus style: a 64px icon rail that opens to 256px on hover or keyboard
+ * focus (floating over the page), or stays open when pinned from the top bar. Same 5 items and badges, plus the owner block.
+ */
+export function Sidebar() {
+  const home = useNavHome();
+  const [pinned] = usePinned();
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const open = pinned || hover || focus;
   const pending = home?.today.needs_review ?? 0;
-  const name = home?.owner_name?.trim() ?? "";
-  const status = !home ? null : home.worker.paused ? "Paused" : home.worker.portals.some((p) => p.scanning) ? "Scanning" : "Running";
-  const tone = status === "Paused" ? "warn" : "ok";
+  const me = useQuery({ queryKey: ["me"], queryFn: () => apiGet<{ email: string; name?: string; picture?: string }>("/api/me"), retry: false });
+  const name = home?.owner_name?.trim() || me.data?.name?.trim() || "";
+  const email = me.data?.email ?? "";
+  const picture = me.data?.picture ?? "";
+  const paused = !!home?.worker.paused;
   return (
-    <aside className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Sidebar">
-      <div className="brand">
-        <span className="mark" aria-hidden="true"><Sparkles size={18} /></span>
-        <span className="name">Job App</span>
-      </div>
-      <nav aria-label="Main" style={{ "--i": Math.max(idx, 0) } as React.CSSProperties}>
-        <span className={`tab-ind${idx < 0 ? " off" : ""}`} aria-hidden="true" />
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === "/"} aria-label={collapsed ? label : undefined} title={collapsed ? label : undefined} className={({ isActive }) => `tab${isActive ? " on" : ""}`}>
-            <Icon size={20} aria-hidden="true" />
-            <span className="lbl">{label}</span>
-            {to === "/review" && pending > 0 && <span className="badge" aria-label={`${pending} to review`}>{pending}</span>}
+    <div className={`sb-slot${open ? " open" : ""}`}>
+      <aside
+        className={`sidebar${open ? " open" : ""}${pinned ? " pinned" : ""}`}
+        aria-label="Sidebar"
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onFocus={() => setFocus(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false);
+        }}
+      >
+        <nav aria-label="Main">
+          {GROUPS.map((g) => (
+            <div className="grp" key={g.title}>
+              <div className="gh" aria-hidden="true"><span>{g.title}</span></div>
+              {g.items.map(({ to, label, icon: Icon }) => (
+                <NavLink key={to} to={to} end={to === "/"} aria-label={open ? undefined : label} title={open ? undefined : label} className={({ isActive }) => `tab${isActive ? " on" : ""}`}>
+                  <Icon size={18} aria-hidden="true" />
+                  <span className="lbl">{label}</span>
+                  {to === "/review" && pending > 0 && <span className="badge" aria-label={`${pending} to review`}>{pending}</span>}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="foot">
+          <NavLink to="/profile" aria-label="Profile" title={open ? undefined : "Profile"} className={({ isActive }) => `owner${isActive ? " on" : ""}`}>
+            <Avatar picture={picture} name={name || email} />
+            <div className="who">
+              <div className="nm"><Marquee>{name || "Profile"}</Marquee></div>
+              {paused && <div className="stt" role="status">Automation paused</div>}
+            </div>
           </NavLink>
-        ))}
-      </nav>
-      <div className="foot">
-        <div className="owner">
-          <span className="av" aria-hidden="true">
-            {(name[0] ?? "J").toUpperCase()}
-            {status && <span className={`dot ${tone}${status === "Running" ? " pulse" : ""}`} />}
-          </span>
-          <div className="who">
-            {name && <div className="nm"><Marquee>{name}</Marquee></div>}
-            {status && (
-              <div className="stt" role="status">
-                <span className={`dot ${tone}${status === "Running" ? " pulse" : ""}`} aria-hidden="true" />
-                {status}
-              </div>
-            )}
-          </div>
         </div>
-        <button type="button" className="toggle" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-          {collapsed ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
-        </button>
-      </div>
-    </aside>
+      </aside>
+    </div>
   );
 }

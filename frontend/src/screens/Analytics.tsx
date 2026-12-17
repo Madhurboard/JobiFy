@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
 import { ChartColumn } from "lucide-react";
 import { useState } from "react";
@@ -96,8 +97,8 @@ export default function Analytics() {
   const weeks = (d?.per_week ?? []).map((w) => ({ label: weekLabel(w.week_start), ...w }));
   const none = !!d && d.per_week.every((w) => w.applied === 0 && w.replies === 0) && d.sources.length === 0;
   return (
-    <div className={`screen analytics${busy ? " busy" : ""}`} aria-busy={busy}>
-      <h2>Analytics</h2>
+    <div className={`screen wide analytics${busy ? " busy" : ""}`} aria-busy={busy}>
+      <PageHeader title="Analytics" />
       <Segmented<Range> label="Range" value={range} onChange={setRange} options={[{ value: "4", label: "4 weeks" }, { value: "12", label: "12 weeks" }]} />
       {q.isError && !d && <ErrorState title="Couldn't load analytics" message={q.error instanceof Error ? q.error.message : undefined} onRetry={() => q.refetch()} />}
       {busy && <p className="t-meta" role="status">Loading {range} weeks…</p>}

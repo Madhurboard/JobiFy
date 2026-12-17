@@ -60,9 +60,9 @@ test("status tokens meet AA in light and dark", () => {
 
 test("spacing, radius and shadow tokens use the design values", () => {
   expect([1, 2, 3, 4, 5, 6].map((i) => shared[`--space-${i}`])).toEqual(["4px", "8px", "16px", "24px", "32px", "48px"]);
-  expect(shared["--radius-card"]).toBe("12px");
-  expect(shared["--radius-chip"]).toBe("14px");
-  expect(shared["--shadow-card"]).toBe("0 1px 3px rgba(0,0,0,.08)");
+  expect(shared["--radius-card"]).toBe("10px");
+  expect(shared["--radius-chip"]).toBe("8px");
+  expect(shared["--shadow-card"]).toBe("0 1px 2px rgba(0,0,0,.05)");
 });
 
 test("the button focus ring layers on each variant's own shadow instead of replacing it", () => {
@@ -79,17 +79,16 @@ test("each theme sets color-scheme so iOS draws pickers and selects to match", (
   expect(darkSrc).toMatch(/(^|[\s;])color-scheme:\s*dark\s*;/);
 });
 
-test("dark uses the spec palette", () => {
-  expect(dark["--bg"]).toBe("#090b14");
-  expect(dark["--sidebar"]).toBe("#101421");
-  expect(dark["--surface"]).toBe("#171c2b");
-  expect(dark["--elevated"]).toBe("#1d2435");
-  expect(dark["--accent"]).toBe("#748bff");
-  expect(dark["--violet"]).toBe("#a78bfa");
+test("dark uses the warm stone and clay dark palette", () => {
+  expect(dark["--bg"]).toBe("#0c0a09");
+  expect(dark["--surface"]).toBe("#0c0a09"); // cards equal the canvas; the 1px border separates them
+  expect(dark["--line"]).toBe("#292524");
+  expect(dark["--accent"]).toBe("#f0845c");
   expect(dark["--ok"]).toBe("#34d399");
   expect(dark["--warn"]).toBe("#fbbf24");
-  expect(dark["--text"]).toBe("#f4f5fa");
-  expect(dark["--muted"]).toBe("#929bb0");
+  expect(dark["--bad"]).toBe("#fb7185");
+  expect(dark["--text"]).toBe("#fafaf9");
+  expect(dark["--muted"]).toBe("#a8a29e");
 });
 
 /** [foreground, background] token pairs that carry text, each at least 4.5:1 in both themes. */

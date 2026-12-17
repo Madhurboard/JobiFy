@@ -46,7 +46,7 @@ test("at 900px and wider the sidebar renders with the owner block, and no tab ba
   const side = await screen.findByRole("complementary", { name: "Sidebar" });
   expect(within(side).getAllByRole("link")).toHaveLength(5);
   expect(await within(side).findByText("Asha")).toBeInTheDocument();
-  expect(within(side).getByRole("status")).toHaveTextContent("Running");
+  expect(within(side).queryByRole("status")).toBeNull(); // no running indicator
   await waitFor(() => expect(side.querySelector(".badge")).toHaveTextContent("3"));
   expect(document.querySelector("nav.tabs")).toBeNull();
 });
@@ -56,27 +56,41 @@ test("the sidebar owner block shows Paused when the worker is paused", async () 
   mockFetch({ ...ROUTES, "/api/home": { ...HOME_FIXTURE, owner_name: "", worker: { ...HOME_FIXTURE.worker, paused: true } } });
   renderAt("/");
   const side = await screen.findByRole("complementary", { name: "Sidebar" });
-  expect(await within(side).findByText("Paused")).toBeInTheDocument();
+  expect(await within(side).findByText("Automation paused")).toBeInTheDocument();
 });
 
-test("the sidebar collapse state is remembered", async () => {
+test("the sidebar is a hover rail, and pinning it open is remembered", async () => {
   viewport(true);
   mockFetch(ROUTES);
   const { unmount } = renderAt("/");
   const side = await screen.findByRole("complementary", { name: "Sidebar" });
-  expect(side).not.toHaveClass("collapsed");
-  await userEvent.click(within(side).getByRole("button", { name: "Collapse sidebar" }));
-  expect(side).toHaveClass("collapsed");
+  expect(side).not.toHaveClass("open");
+  expect(within(side).getByRole("link", { name: "Review" })).toBeInTheDocument(); // still named when it is a rail
+  await userEvent.hover(side);
+  expect(side).toHaveClass("open");
+  await userEvent.unhover(side);
+  expect(side).not.toHaveClass("open");
+  await userEvent.click(screen.getByRole("button", { name: "Pin sidebar" }));
+  expect(side).toHaveClass("pinned");
   expect(localStorage.getItem(SIDEBAR_KEY)).toBe("1");
-  expect(within(side).getByRole("link", { name: "Review" })).toBeInTheDocument(); // still named when collapsed
   unmount();
   mockFetch(ROUTES);
   renderAt("/");
   const again = await screen.findByRole("complementary", { name: "Sidebar" });
-  expect(again).toHaveClass("collapsed");
-  await userEvent.click(within(again).getByRole("button", { name: "Expand sidebar" }));
-  expect(again).not.toHaveClass("collapsed");
+  expect(again).toHaveClass("pinned");
+  await userEvent.click(screen.getByRole("button", { name: "Unpin sidebar" }));
+  expect(again).not.toHaveClass("pinned");
   expect(localStorage.getItem(SIDEBAR_KEY)).toBe("0");
+});
+
+test("the top bar carries the home link, the sidebar pin and no section crumb", async () => {
+  viewport(true);
+  mockFetch(ROUTES);
+  renderAt("/tracker");
+  const bar = await screen.findByRole("banner");
+  expect(within(bar).getByRole("link", { name: "JobiFy home" })).toBeInTheDocument();
+  expect(within(bar).getByRole("button", { name: "Pin sidebar" })).toBeInTheDocument();
+  expect(within(bar).queryByLabelText("Current section")).toBeNull();
 });
 
 test("the Analytics route renders the page", async () => {

@@ -51,7 +51,7 @@ test("profile row opens the existing editor", async () => {
 test("no search profiles shows an empty line", async () => {
   mockFetch({ ...BASE, "/api/profiles": [] });
   renderAt("/profile");
-  expect(await screen.findByText("No profiles yet.")).toBeInTheDocument();
+  expect(await screen.findByText("No search profile yet. Create one and JobiFy starts finding jobs for it.")).toBeInTheDocument();
 });
 
 test("resume card shows file name, size and date from /api/resume", async () => {
@@ -130,7 +130,7 @@ test("tenant shows account tick without secret", async () => {
   renderAt("/profile");
   expect(await screen.findByText("2 career sites · 1 with an account")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Connect Gmail" })).toBeNull();
-  expect(screen.getByText(/^Connected/)).toBeInTheDocument();
+  expect(screen.getAllByText(/^Connected/)[0]).toBeInTheDocument();
 });
 
 test("workday companies row navigates", async () => {

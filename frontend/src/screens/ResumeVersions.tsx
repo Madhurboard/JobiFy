@@ -1,5 +1,5 @@
+import { PageHeader } from "../components/PageHeader";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { FileText } from "lucide-react";
 import { useResumePrompt, useResumeVersions, useSavePrompt, useVersionActions, type ResumeVersion } from "../api/resume";
 import { EmptyState } from "../components/EmptyState";
@@ -59,7 +59,7 @@ function PromptEditor() {
   const onError = (e: unknown) => show({ text: errorText(e) });
   const dirty = !!prompt.data && text !== prompt.data.prompt;
   return (
-    <section className="card hub" aria-label="Default prompt">
+    <section className="card" aria-label="Default prompt">
       <h3 className="card-title">Default prompt</h3>
       {prompt.isError ? (
         <p className="xs muted">{errorText(prompt.error)}</p>
@@ -85,8 +85,7 @@ export default function ResumeVersions() {
   const versions = useResumeVersions();
   return (
     <div className="screen">
-      <Link to="/profile" className="back">‹ Back to Profile</Link>
-      <h2>Resume</h2>
+      <PageHeader title="Resume" back={{ to: "/profile", label: "Back to Profile" }} />
       {versions.isError && <ErrorState message={errorText(versions.error)} onRetry={() => versions.refetch()} />}
       {versions.isPending && <Skeleton block lines={2} />}
       {versions.data?.length === 0 && <EmptyState icon={FileText} title="No versions yet" hint="Tailor a resume from any job." />}

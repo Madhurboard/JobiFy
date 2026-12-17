@@ -28,10 +28,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (res.status === 401) {
-    window.location.assign("/auth/login");
-    throw new ApiError(401, "Not signed in");
-  }
+  if (res.status === 401) throw new ApiError(401, "Not signed in"); // the app shows the login page
   if (!res.ok) {
     let message = res.statusText;
     try {

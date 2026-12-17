@@ -1,3 +1,4 @@
+from urllib.parse import urlparse
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -29,6 +30,13 @@ class Settings(BaseSettings):
     frontend_dist: Path = Path("frontend/dist")
     scheduler_enabled: bool = True
     resume_path: Path | None = None
+    auth_disabled: bool = False  # local-only: skip Google sign-in (needs no OAuth client or secrets)
+
+    @model_validator(mode="after")
+    def _auth_disabled_local_only(self):
+        if self.auth_disabled and urlparse(self.public_base_url).hostname not in ("127.0.0.1", "localhost"):
+            raise ValueError("JOBAPP_AUTH_DISABLED is only allowed with a local JOBAPP_PUBLIC_BASE_URL")
+        return self
 
     @model_validator(mode="after")
     def _default_resume(self):

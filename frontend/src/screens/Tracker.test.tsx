@@ -63,7 +63,7 @@ test("filter chip refetches with filter param", async () => {
   renderAt("/tracker");
   await userEvent.click(await screen.findByRole("button", { name: /^Interview/ }));
   await waitFor(() => expect(calls).toContainEqual(["GET", "/api/applications?filter=interview&q="]));
-  expect(await screen.findByText("No applications found.")).toBeInTheDocument();
+  expect(await screen.findByText("No applications match")).toBeInTheDocument();
 });
 
 test("search is debounced and URL-encoded", async () => {

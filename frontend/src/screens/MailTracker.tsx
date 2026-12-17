@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { apiGet } from "../api/client";
@@ -53,8 +54,7 @@ export default function MailTracker() {
   const off = app.data?.mail_enabled === false;
   return (
     <div className="screen">
-      <Link to="/tracker" className="back">‹ Back to Tracker</Link>
-      <h2>Recruiter emails</h2>
+      <PageHeader title="Recruiter emails" back={{ to: "/tracker", label: "Back to Tracker" }} />
       {off && <p className="xs muted">Recruiter emails are off — turn on in Profile → Email & AI</p>}
       {!!data?.counts.queued && <p className="xs muted">{data.counts.queued} waiting to send (weekdays 9–7)</p>}
       <Segmented<MailBucket>

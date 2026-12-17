@@ -12,6 +12,8 @@ import { RatingBadge } from "../components/CompanyBits";
 import { Chip } from "../components/Chip";
 import { KanbanBoard, type Column } from "../components/KanbanBoard";
 import { useMedia } from "../components/nav";
+import { ListChecks, SearchX } from "lucide-react";
+import { EmptyState } from "../components/EmptyState";
 import { Segmented } from "../components/Segmented";
 import { logoColor } from "../components/JobCard";
 import { Sheet } from "../components/Sheet";
@@ -305,7 +307,7 @@ export default function Tracker() {
     ...GROUPS.filter((g) => !only || g.key === only.key).map((g) => ({ key: g.key, label: g.label, drop: true })),
   ];
   return (
-    <div className={`screen tracker${board ? " board" : ""}`} ref={scroll.ref} onScroll={scroll.onScroll}>
+    <div className={`screen wide tracker${board ? " board" : ""}`} ref={scroll.ref} onScroll={scroll.onScroll}>
       <div className="tr-head">
         <h2>Tracker</h2>
         <Link to="/tracker/mail" className="pill acc">
@@ -356,7 +358,11 @@ export default function Tracker() {
       )}
       {isError && <p className="muted">{error instanceof Error ? error.message : "Failed to load"}</p>}
       {!data && !isError && <Skeleton block lines={4} />}
-      {data && items.length === 0 && <p className="muted">No applications found.</p>}
+      {data && items.length === 0 && (
+        text || filter !== "all" || only
+          ? <EmptyState icon={SearchX} title="No applications match" hint="Try a different search or filter." />
+          : <EmptyState icon={ListChecks} title="No applications yet" hint="Jobs you apply to, or that JobiFy applies to for you, are tracked here." action={{ label: "Review new jobs", to: "/review" }} />
+      )}
       {items.length > 0 && board && (
         <KanbanBoard
           columns={columns}

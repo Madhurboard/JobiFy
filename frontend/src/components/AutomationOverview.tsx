@@ -10,8 +10,7 @@ export function nextScanShort(portals: Pick<PortalHealth, "next_scan_at">[]): st
 }
 
 /** The strip above the source cards: status, today's scan and apply counts, the next scan and the last good one. */
-export function AutomationOverview({ status, scanned, matched, applied, cap, mailsSent, nextScan, lastSynced }: {
-  status: "Running" | "Scanning" | "Paused";
+export function AutomationOverview({ scanned, matched, applied, cap, mailsSent, nextScan, lastSynced }: {
   scanned: number | null | undefined;
   matched: number | null | undefined;
   applied: number;
@@ -21,7 +20,6 @@ export function AutomationOverview({ status, scanned, matched, applied, cap, mai
   lastSynced: string | null | undefined;
 }) {
   const stats: [string, string][] = [
-    ["Status", status],
     ["Scanned today", scanned == null ? "—" : String(scanned)],
     ["Matched today", matched == null ? "—" : String(matched)],
     ["Applied today", `${applied} / ${cap}`],

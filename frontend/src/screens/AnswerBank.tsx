@@ -1,6 +1,8 @@
+import { Select } from "../components/ui/Select";
+import { Switch } from "../components/ui/Switch";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { apiGet, apiSend } from "../api/client";
 import type { AnswerEntry, AnswerInput, AnswerKind, SimilarPair } from "../api/types";
 import { DateInput } from "../components/QuestionInput";
@@ -60,13 +62,11 @@ function Editor({ entry, onClose }: { entry: AnswerEntry | null; onClose: () => 
       <TagInput label="Aliases" value={f.aliases} onChange={(v) => set("aliases", v)} />
       <label className="field">
         <span className="k">Kind</span>
-        <select value={f.kind} onChange={(e) => set("kind", e.target.value as AnswerKind)}>
-          {KINDS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-        </select>
+        <Select aria-label="Kind" value={f.kind} onValueChange={(v) => set("kind", v as AnswerKind)} options={KINDS.map(([v, t]) => ({ value: v, label: t }))} />
       </label>
       <div className="set">
         <div className="main"><div className="t">Sensitive</div><div className="xs muted">Hidden until tapped</div></div>
-        <input type="checkbox" role="switch" aria-label="Sensitive" checked={f.sensitive} onChange={(e) => set("sensitive", e.target.checked)} />
+        <Switch aria-label="Sensitive" checked={f.sensitive} onCheckedChange={(v) => set("sensitive", v)} />
       </div>
       {error && <div className="err" role="alert">{error}</div>}
       {confirming ? (
@@ -165,11 +165,7 @@ export default function AnswerBank() {
 
   return (
     <div className="screen">
-      <Link to="/profile" className="back">‹ Back to Profile</Link>
-      <div className="head">
-        <h2>Answer bank</h2>
-        <button type="button" className="pill acc" onClick={() => setEditing("new")}>+ Add</button>
-      </div>
+      <PageHeader title="Answer bank" back={{ to: "/profile", label: "Back to Profile" }} actions={<button type="button" className="pill acc" onClick={() => setEditing("new")}>+ Add</button>} />
       <SameQuestions />
       <input className="search" type="search" aria-label="Search answers" placeholder="Search saved answers" value={q} onChange={(e) => setQ(e.target.value)} />
       {editing === "new" && <Editor key="new" entry={null} onClose={() => setEditing(null)} />}

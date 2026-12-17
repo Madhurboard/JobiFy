@@ -75,3 +75,18 @@ export function useSaveDraft() {
 }
 
 export const useDiscardDraft = () => useMutation({ mutationFn: (id: string) => apiSend<void>("DELETE", `/api/tailor/drafts/${id}`) });
+
+/** `PUT /api/resume`: the PDF goes up as the raw request body. Resolves with the stored file's info. */
+export async function uploadResume(file: File): Promise<{ name: string; size_bytes: number; modified_at: string }> {
+  const res = await fetch("/api/resume", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/pdf" }, body: file });
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      message = (await res.json())?.detail ?? message;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new Error(typeof message === "string" ? message : "Upload failed");
+  }
+  return res.json();
+}

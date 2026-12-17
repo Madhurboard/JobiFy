@@ -1,3 +1,4 @@
+import { Switch } from "../components/ui/Switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -84,8 +85,7 @@ function CompanyRow({ c }: { c: GreenhouseCompany }) {
           <button type="button" className="link-btn" aria-label={`Delete ${c.name}`} onClick={() => setConfirming(true)}>Delete</button>
         )}
       </div>
-      <input type="checkbox" role="switch" aria-label={`${c.name} enabled`} checked={c.enabled}
-        disabled={toggle.isPending} onChange={(e) => toggle.mutate(e.target.checked)} />
+      <Switch aria-label={`${c.name} enabled`} checked={c.enabled} disabled={toggle.isPending} onCheckedChange={(v) => toggle.mutate(v)} />
     </div>
   );
 }

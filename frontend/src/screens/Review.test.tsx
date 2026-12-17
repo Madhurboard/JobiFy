@@ -113,7 +113,7 @@ describe("Review", () => {
     await userEvent.click(within(sheet).getByRole("button", { name: "80+" })); // CARD_60 scores 60
     expect(screen.getByRole("button", { name: "Show 0 jobs" })).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Show 0 jobs" }));
-    expect(screen.getByText("No jobs match.")).toBeInTheDocument();
+    expect(screen.getByText("No jobs match")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getAllByRole("article")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
@@ -632,7 +632,7 @@ describe("Review", () => {
     mockFetch({ ...base, "/api/review": rv([], [CARD_60]) });
     renderAt("/review");
     expect(await screen.findByRole("button", { name: "Needs answer 1" })).toBeInTheDocument();
-    expect(await screen.findByText(/^All caught up\. Next scan in \d+ min$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Next scan in \d+ min\.$/)).toBeInTheDocument();
     await userEvent.click(segment("Needs answer 1"));
     expect(screen.getByRole("article", { name: CARD_60.job.title })).toBeInTheDocument();
   });
@@ -641,14 +641,14 @@ describe("Review", () => {
     const soon = { ...NAUKRI_PORTAL, portal: "workday", next_scan_at: new Date(Date.now() + 2.5 * 60000).toISOString() };
     mockFetch({ ...base, "/api/home": { ...HOME_FIXTURE, worker: { paused: false, portals: [NAUKRI_PORTAL, soon] } }, "/api/review": rv() });
     renderAt("/review");
-    expect(await screen.findByText("All caught up. Next scan in 3 min")).toBeInTheDocument();
+    expect(await screen.findByText("Next scan in 3 min.")).toBeInTheDocument();
   });
 
   test("empty state says an overdue scan is overdue", async () => {
     const overdue = { ...HOME_FIXTURE, worker: { paused: false, portals: [{ ...NAUKRI_PORTAL, next_scan_at: new Date(Date.now() - 60000).toISOString() }] } };
     mockFetch({ ...base, "/api/home": overdue, "/api/review": rv() });
     renderAt("/review");
-    expect(await screen.findByText("All caught up. Scan overdue")).toBeInTheDocument();
+    expect(await screen.findByText("Scan overdue.")).toBeInTheDocument();
   });
 
   test("multi-select sends an array", async () => {

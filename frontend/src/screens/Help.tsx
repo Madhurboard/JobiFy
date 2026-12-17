@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +36,7 @@ export default function Help() {
 
   return (
     <div className="screen help">
-      <h2>Help</h2>
+      <PageHeader title="Help" />
       <button type="button" className="card help-ask" onClick={() => openChat()}>
         <MessageCircle size={20} aria-hidden="true" />
         <span>

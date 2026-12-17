@@ -129,7 +129,7 @@ def create_app(settings: Settings | None = None, engine=None) -> FastAPI:
     auth.configure_oauth(settings)
     app.add_middleware(
         SessionMiddleware,
-        secret_key=get_secret("session_secret"),
+        secret_key="local-auth-disabled" if settings.auth_disabled else get_secret("session_secret"),
         max_age=30 * 24 * 3600,
         same_site="lax",
         https_only=settings.public_base_url.startswith("https"),

@@ -58,3 +58,14 @@ export function renderAt(path: string, ui?: ReactElement) {
     ),
   );
 }
+
+// jsdom lacks what Radix primitives (Select, Popover) call on open: pointer capture, scrollIntoView and ResizeObserver.
+if (typeof Element !== "undefined") {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+}
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+}

@@ -1,7 +1,8 @@
+import { TimeSelect } from "../components/ui/TimeSelect";
+import { PageHeader } from "../components/PageHeader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "../components/Skeleton";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { apiGet, apiSend } from "../api/client";
 import type { AppSettings, PortalSettings } from "../api/types";
 import { useToast } from "../components/Toast";
@@ -68,8 +69,7 @@ export default function Pacing() {
   const ready = form && mailCap !== null;
   return (
     <div className="screen">
-      <Link to="/profile" className="back">‹ Back to Profile</Link>
-      <h2>Pacing</h2>
+      <PageHeader title="Pacing" back={{ to: "/profile", label: "Back to Profile" }} />
       <div className="seg">
         {PORTALS.map(([p, name]) => (
           <button key={p} type="button" className={portal === p ? "on" : ""} aria-pressed={portal === p} onClick={() => switchPortal(p)}>
@@ -90,11 +90,11 @@ export default function Pacing() {
           <div className="row2">
             <label className="field">
               <span className="k">Active from</span>
-              <input type="time" value={form.active_start} onChange={(e) => setForm({ ...form, active_start: e.target.value })} />
+              <TimeSelect aria-label="Active from" value={form.active_start} onChange={(v) => setForm({ ...form, active_start: v })} />
             </label>
             <label className="field">
               <span className="k">Active until</span>
-              <input type="time" value={form.active_end} onChange={(e) => setForm({ ...form, active_end: e.target.value })} />
+              <TimeSelect aria-label="Active until" value={form.active_end} onChange={(v) => setForm({ ...form, active_end: v })} />
             </label>
           </div>
           <label className="field">

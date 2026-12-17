@@ -1,5 +1,6 @@
+import { Switch } from "../components/ui/Switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Skeleton } from "../components/Skeleton";
+import { PageSkeleton } from "../components/Skeleton";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiSend } from "../api/client";
@@ -190,7 +191,7 @@ function ProfileForm({ id, initial }: { id?: string; initial: ProfileInput }) {
             <div className="t">Auto-apply</div>
             <div className="xs muted">Apply without review when all answers exist</div>
           </div>
-          <input type="checkbox" role="switch" aria-label="Auto-apply" checked={f.auto_apply} onChange={(e) => set("auto_apply", e.target.checked)} />
+          <Switch aria-label="Auto-apply" checked={f.auto_apply} onCheckedChange={(v) => set("auto_apply", v)} />
         </div>
         {PORTALS.map(([portal, name]) => {
           // Greenhouse and Instahyre never follow the overall switch (backend OFF_UNTIL_SET): unset means Review.
@@ -253,7 +254,7 @@ export default function ProfileEdit() {
         <p className="muted">{error instanceof Error ? error.message : "Failed to load"}</p>
       </div>
     );
-  if (!data) return <div className="screen"><Skeleton block lines={4} /></div>;
+  if (!data) return <PageSkeleton variant="form" />;
   const { id: _id, ...initial } = data;
   return <ProfileForm key={id} id={id} initial={initial} />;
 }

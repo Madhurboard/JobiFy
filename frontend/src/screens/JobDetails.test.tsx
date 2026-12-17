@@ -584,7 +584,8 @@ describe("Compose with AI", () => {
     expect(await within(sheet).findByRole("button", { name: "Fill in every [[detail]]" })).toBeDisabled();
     await userEvent.type(within(sheet).getByLabelText("LinkedIn profile"), "in/test");
     expect(within(sheet).getByLabelText("Email")).toHaveValue("Hello,\nMy resume is attached.\nCurrent CTC: 23\nLinkedIn: in/test\nRegards,\nTest Owner");
-    await userEvent.selectOptions(within(sheet).getByRole("combobox"), "jobs@acme.test");
+    await userEvent.click(within(sheet).getByRole("combobox"));
+    await userEvent.click(await screen.findByRole("option", { name: "jobs@acme.test" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Send email" }));
     await waitFor(() => expect(posts(calls, "/api/applications/5/mail")).toHaveLength(1));
     expect(posts(calls, "/api/applications/5/mail")[0][2]).toEqual({ to_addr: "jobs@acme.test", subject: "Application for ML Engineer",
